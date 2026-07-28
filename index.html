@@ -301,7 +301,27 @@ input[type=checkbox]:checked::after{
   <div class='status' id='status'>Loading…</div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, doc, getDoc, setDoc, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyC_VRWqZZgxzLaXgWCcOY3V0EGALgStPRg",
+  authDomain: "kyle-clarence-budget.firebaseapp.com",
+  projectId: "kyle-clarence-budget",
+  storageBucket: "kyle-clarence-budget.firebasestorage.app",
+  messagingSenderId: "240033210338",
+  appId: "1:240033210338:web:9123576b5822641d3323bb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+// Single shared document — both Kyle and Clarence read/write the same one
+const budgetDocRef = doc(db, "budgets", "shared");
+
 let income = 0;
 let data = [
   ["Car Insurance",250,false],["House Insurance",30,false],["Life Insurance",30,false],
@@ -309,6 +329,7 @@ let data = [
   ["Electricity",50,false],["Phone",150,false]
 ];
 let ready = false;
+let applyingRemote = false; // guard against save-loop when a remote update arrives
 const exp = document.getElementById('exp');
 const statusEl = document.getElementById('status');
 
@@ -350,27 +371,29 @@ function render(){
   data.forEach((r,i)=>{
     exp.innerHTML += `<div class=item>
       <input type=checkbox ${r[2]?'checked':''} onchange='onToggle(${i}, this)'>
-      <input type=text value="${r[0]}" oninput='data[${i}][0]=this.value;save()' placeholder='Expense name'>
-      <input type=number value="${r[1]}" oninput='data[${i}][1]=+this.value;render()' placeholder='0'>
+      <input type=text value="${r[0]}" oninput='updateName(${i}, this.value)' placeholder='Expense name'>
+      <input type=number value="${r[1]}" oninput='updateAmount(${i}, this.value)' placeholder='0'>
       <button class=del onclick='removeRow(${i})' title='Delete'>×</button>
     </div>`;
   });
   update();
 }
 
+function updateName(i, v){ data[i][0] = v; save(); }
+function updateAmount(i, v){ data[i][1] = +v; render(); save(); }
+
 function removeRow(i){ data.splice(i,1); render(); save(); }
 function add(){ data.push(["",0,false]); render(); save(); }
 
 async function save(){
-  if(!ready) return;
+  if(!ready || applyingRemote) return;
   clearTimeout(save._t);
   save._t = setTimeout(doSave, 400);
 }
 
 async function doSave(){
   try{
-    await window.storage.set('expenses', JSON.stringify(data));
-    await window.storage.set('income', JSON.stringify(income));
+    await setDoc(budgetDocRef, { expenses: data, income: income });
   }catch(e){
     console.error('Save failed', e);
     showStatus('Save failed — changes may not persist', 'warn');
@@ -383,7 +406,7 @@ function update(){
   let rem = t - p;
   te.textContent = '$'+t.toFixed(2);
   tp.textContent = '$'+p.toFixed(2);
-  if(document.activeElement !== ti) ti.textContent = '$'+income.toFixed(2);
+  ti.textContent = '$'+income.toFixed(2);
   const left = income - p;
   ml.textContent = '$'+Math.max(0, left).toFixed(2);
   const overBudget = t - income;
@@ -431,22 +454,43 @@ function updateReport(){
 
 async function load(){
   try{
-    try{
-      const d = await window.storage.get('expenses');
-      if(d && d.value) data = JSON.parse(d.value);
-    }catch(e){ /* no saved expenses yet, keep defaults */ }
-    try{
-      const inc2 = await window.storage.get('income');
-      if(inc2 && inc2.value) income = JSON.parse(inc2.value);
-    }catch(e){ /* no saved income yet */ }
+    const snap = await getDoc(budgetDocRef);
+    if(snap.exists()){
+      const d = snap.data();
+      if(d.expenses) data = d.expenses;
+      if(typeof d.income === 'number') income = d.income;
+    } else {
+      // First time ever — seed the shared document with the defaults
+      await setDoc(budgetDocRef, { expenses: data, income: income });
+    }
   }catch(e){
     console.error('Load failed', e);
-    showStatus('Could not load saved data — starting fresh', 'warn');
+    showStatus('Could not load saved data — check your connection', 'warn');
   }
   ready = true;
   statusEl.textContent = '';
   render();
+
+  // Live sync: if the other person changes something, reflect it here too
+  onSnapshot(budgetDocRef, (snap)=>{
+    if(!snap.exists()) return;
+    const d = snap.data();
+    applyingRemote = true;
+    if(d.expenses) data = d.expenses;
+    if(typeof d.income === 'number') income = d.income;
+    render();
+    applyingRemote = false;
+  });
 }
+
+// Expose functions used by inline onclick/onchange handlers (needed since this is a module script)
+window.add = add;
+window.removeRow = removeRow;
+window.onToggle = onToggle;
+window.addIncome = addIncome;
+window.toggleReport = toggleReport;
+window.updateName = updateName;
+window.updateAmount = updateAmount;
 
 load();
 window.addEventListener('beforeunload', ()=>{
