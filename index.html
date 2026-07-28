@@ -1,0 +1,458 @@
+<!doctype html>
+<html>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Kyle & Clarence Budget</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+:root{
+  --blush: #fdf1f6;
+  --card: #fffdfc;
+  --plum: #3a2340;
+  --mauve: #9c7c92;
+  --rose: #ff6fa5;
+  --rose-deep: #e8477f;
+  --line: #f1dbe6;
+  --mint: #4fb787;
+  --warn: #e2637a;
+  --warn-bg: #fdeced;
+}
+
+*{box-sizing:border-box}
+body{
+  font-family:'Work Sans',sans-serif;
+  background: radial-gradient(circle at 15% 0%, #fff6fa 0%, var(--blush) 55%);
+  color: var(--plum);
+  padding: 32px 16px;
+  margin:0;
+}
+
+.card{
+  max-width: 620px;
+  margin: auto;
+  background: var(--card);
+  padding: 36px 32px 28px;
+  border-radius: 24px;
+  box-shadow: 0 30px 60px -20px rgba(232,71,127,0.18), 0 2px 8px rgba(58,35,64,0.04);
+  border: 1px solid var(--line);
+}
+
+.eyebrow{
+  font-family:'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rose-deep);
+  margin: 0 0 4px;
+}
+
+h1{
+  font-family:'Fraunces', serif;
+  font-weight: 600;
+  font-size: 30px;
+  margin: 0 0 22px;
+  letter-spacing: -0.01em;
+}
+
+#bar{
+  height: 16px;
+  background: var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+}
+#fill{
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--rose) 0%, var(--rose-deep) 100%);
+  transition: width .35s ease;
+  border-radius: 20px;
+}
+#bartext{
+  font-family:'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  color: var(--mauve);
+  margin: 8px 0 24px;
+  text-align: right;
+}
+
+h2{
+  font-family:'Fraunces', serif;
+  font-weight: 600;
+  font-size: 17px;
+  margin: 28px 0 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.item{
+  display:grid;
+  grid-template-columns: 22px 1fr 92px 30px;
+  gap: 10px;
+  margin: 8px 0;
+  align-items:center;
+}
+
+.item input{
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family:'Work Sans',sans-serif;
+  font-size: 14px;
+  color: var(--plum);
+  background: #fffbfd;
+  transition: border-color .15s, box-shadow .15s;
+  width: 100%;
+}
+.item input[type=number]{
+  font-family:'IBM Plex Mono', monospace;
+  text-align: right;
+}
+input:focus{
+  outline: none;
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(255,111,165,0.15);
+}
+
+input[type=checkbox]{
+  appearance: none;
+  width: 20px; height: 20px;
+  border: 1.5px solid var(--mauve);
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  transition: all .15s;
+  background: #fff;
+}
+input[type=checkbox]:checked{
+  background: var(--mint);
+  border-color: var(--mint);
+}
+input[type=checkbox]:checked::after{
+  content:'';
+  position:absolute;
+  left: 6px; top: 2px;
+  width: 5px; height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.del{
+  cursor:pointer;
+  color: var(--warn);
+  background: var(--warn-bg);
+  border:none;
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1;
+  transition: background .15s, transform .1s;
+}
+.del:hover{ background: #fbdde1; transform: scale(1.05); }
+
+.addbtn{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--plum);
+  color: #fff8fb;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-family:'Work Sans',sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: transform .12s ease, background .15s;
+}
+.addbtn:hover{ background: #52334f; transform: translateY(-1px); }
+.addbtn:active{ transform: translateY(0); }
+
+.sum{
+  display:grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 16px;
+  margin: 9px 0;
+  font-size: 14.5px;
+}
+.sum span:first-child{ color: var(--mauve); }
+.val{
+  font-family:'IBM Plex Mono', monospace;
+  font-weight: 500;
+  text-align: right;
+  min-width: 90px;
+  font-variant-numeric: tabular-nums;
+}
+.sum.total{
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  font-size: 17px;
+}
+.sum.total span:first-child{
+  font-family:'Fraunces', serif;
+  font-weight: 600;
+  color: var(--plum);
+}
+.sum.total .val{
+  font-size: 20px;
+  color: var(--rose-deep);
+}
+
+.reportbtn{
+  background: transparent;
+  color: var(--rose-deep);
+  border: 1.5px solid var(--rose);
+  margin-left: 10px;
+}
+.reportbtn:hover{ background: #fff0f5; color: var(--rose-deep); }
+
+.addincome-row{
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.addincome-row input{
+  flex: 1;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size: 13px;
+  background: #fffbfd;
+  color: var(--plum);
+}
+.addincbtn{
+  padding: 8px 14px;
+  font-size: 13px;
+  margin-top: 0;
+  background: var(--mint);
+  white-space: nowrap;
+}
+.addincbtn:hover{ background: #3fa473; }
+
+.report{
+  display: none;
+  margin-top: 20px;
+  padding: 16px 18px;
+  background: #fff8fb;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+}
+.report.open{ display: block; }
+.report .eyebrow{ margin-bottom: 10px; }
+.report .sum.total .val.surplus{ color: var(--mint); }
+.report .sum.total .val.deficit{ color: var(--warn); }
+
+.status{
+  font-size: 12px;
+  color: var(--mauve);
+  text-align: right;
+  min-height: 16px;
+  margin-top: 6px;
+  font-family:'Work Sans',sans-serif;
+}
+.status.warn{ color: var(--warn); font-weight: 600; }
+
+.overbudget-note{
+  margin: -8px 0 0;
+  font-size: 12px;
+  color: var(--warn);
+  font-family:'IBM Plex Mono', monospace;
+  text-align: right;
+}
+</style>
+</head>
+<body>
+<div class='card'>
+  <p class='eyebrow'>Monthly Overview</p>
+  <h1>🌸 Kyle & Clarence Budget</h1>
+
+  <div id='bar'><div id='fill'></div></div>
+  <p id='bartext'></p>
+
+  <div id='exp'></div>
+  <button class='addbtn' onclick='add()'>+ Add Expense</button>
+
+  <div class='sum'><span>Total Expenses</span><span id='te' class='val'></span></div>
+  <div class='sum'><span>Paid So Far</span><span id='tp' class='val'></span></div>
+  <div class='sum'><span>Total Income</span><span id='ti' class='val'></span></div>
+  <div class='addincome-row'>
+    <input id='inc' type='number' placeholder='Add income (e.g. paycheck)'>
+    <button class='addbtn addincbtn' onclick='addIncome()'>+ Add</button>
+  </div>
+  <div class='sum total'><span>Money Left</span><span id='ml' class='val'></span></div>
+  <p id='overbudget' class='overbudget-note'></p>
+
+  <button class='addbtn reportbtn' onclick='toggleReport()'>Show Report</button>
+
+  <div id='report' class='report'>
+    <p class='eyebrow'>End-of-Month Report</p>
+    <div class='sum'><span>Income</span><span id='r-income' class='val'></span></div>
+    <div class='sum'><span>Total Expenses</span><span id='r-expenses' class='val'></span></div>
+    <div class='sum total'><span id='r-label'>Result</span><span id='r-result' class='val'></span></div>
+  </div>
+
+  <div class='status' id='status'>Loading…</div>
+</div>
+
+<script>
+let income = 0;
+let data = [
+  ["Car Insurance",250,false],["House Insurance",30,false],["Life Insurance",30,false],
+  ["Internet",40,false],["Mortgage",1825,false],["Monthly Dues",586,false],
+  ["Electricity",50,false],["Phone",150,false]
+];
+let ready = false;
+const exp = document.getElementById('exp');
+const statusEl = document.getElementById('status');
+
+function paidTotal(excludeIndex){
+  let p = 0;
+  data.forEach((r,i)=>{ if(r[2] && i!==excludeIndex) p += +r[1]; });
+  return p;
+}
+
+function onToggle(i, checkboxEl){
+  const wantsToPay = checkboxEl.checked;
+  if(wantsToPay){
+    const alreadyPaid = paidTotal(i);
+    const amount = +data[i][1];
+    if(alreadyPaid + amount > income){
+      checkboxEl.checked = false;
+      const shortfall = (alreadyPaid + amount - income).toFixed(2);
+      showStatus(`Not enough income to mark this paid — short by $${shortfall}`, 'warn');
+      return;
+    }
+  }
+  data[i][2] = wantsToPay;
+  save();
+  update();
+}
+
+function showStatus(msg, cls){
+  statusEl.textContent = msg;
+  statusEl.className = 'status' + (cls ? ' '+cls : '');
+  clearTimeout(showStatus._t);
+  showStatus._t = setTimeout(()=>{
+    statusEl.textContent = '';
+    statusEl.className = 'status';
+  }, 2600);
+}
+
+function render(){
+  exp.innerHTML = '';
+  data.forEach((r,i)=>{
+    exp.innerHTML += `<div class=item>
+      <input type=checkbox ${r[2]?'checked':''} onchange='onToggle(${i}, this)'>
+      <input type=text value="${r[0]}" oninput='data[${i}][0]=this.value;save()' placeholder='Expense name'>
+      <input type=number value="${r[1]}" oninput='data[${i}][1]=+this.value;render()' placeholder='0'>
+      <button class=del onclick='removeRow(${i})' title='Delete'>×</button>
+    </div>`;
+  });
+  update();
+}
+
+function removeRow(i){ data.splice(i,1); render(); save(); }
+function add(){ data.push(["",0,false]); render(); save(); }
+
+async function save(){
+  if(!ready) return;
+  clearTimeout(save._t);
+  save._t = setTimeout(doSave, 400);
+}
+
+async function doSave(){
+  try{
+    await window.storage.set('expenses', JSON.stringify(data));
+    await window.storage.set('income', JSON.stringify(income));
+  }catch(e){
+    console.error('Save failed', e);
+    showStatus('Save failed — changes may not persist', 'warn');
+  }
+}
+
+function update(){
+  let t=0,p=0;
+  data.forEach(r=>{ t+=+r[1]; if(r[2]) p+=+r[1]; });
+  let rem = t - p;
+  te.textContent = '$'+t.toFixed(2);
+  tp.textContent = '$'+p.toFixed(2);
+  if(document.activeElement !== ti) ti.textContent = '$'+income.toFixed(2);
+  const left = income - p;
+  ml.textContent = '$'+Math.max(0, left).toFixed(2);
+  const overBudget = t - income;
+  document.getElementById('overbudget').textContent = overBudget > 0
+    ? `Heads up: planned expenses exceed income by $${overBudget.toFixed(2)}`
+    : '';
+  fill.style.width = (t ? Math.max(0, rem/t*100) : 0)+'%';
+  bartext.textContent = '$'+rem.toFixed(2)+' unpaid remaining';
+  const reportPanel = document.getElementById('report');
+  if(reportPanel && reportPanel.classList.contains('open')) updateReport();
+}
+
+function addIncome(){
+  const v = parseFloat(inc.value) || 0;
+  if(v){
+    income += v;
+    inc.value = '';
+    save();
+    update();
+    showStatus(`Added $${v.toFixed(2)} to income`);
+  }
+}
+inc.addEventListener('keydown', e=>{
+  if(e.key==='Enter') addIncome();
+});
+
+function toggleReport(){
+  const panel = document.getElementById('report');
+  panel.classList.toggle('open');
+  if(panel.classList.contains('open')) updateReport();
+}
+
+function updateReport(){
+  let t = 0;
+  data.forEach(r=>{ t += +r[1]; });
+  const result = income - t;
+  document.getElementById('r-income').textContent = '$'+income.toFixed(2);
+  document.getElementById('r-expenses').textContent = '$'+t.toFixed(2);
+  const label = document.getElementById('r-label');
+  const resultEl = document.getElementById('r-result');
+  label.textContent = result >= 0 ? 'Surplus' : 'Deficit';
+  resultEl.textContent = '$'+Math.abs(result).toFixed(2);
+  resultEl.className = 'val ' + (result >= 0 ? 'surplus' : 'deficit');
+}
+
+async function load(){
+  try{
+    try{
+      const d = await window.storage.get('expenses');
+      if(d && d.value) data = JSON.parse(d.value);
+    }catch(e){ /* no saved expenses yet, keep defaults */ }
+    try{
+      const inc2 = await window.storage.get('income');
+      if(inc2 && inc2.value) income = JSON.parse(inc2.value);
+    }catch(e){ /* no saved income yet */ }
+  }catch(e){
+    console.error('Load failed', e);
+    showStatus('Could not load saved data — starting fresh', 'warn');
+  }
+  ready = true;
+  statusEl.textContent = '';
+  render();
+}
+
+load();
+window.addEventListener('beforeunload', ()=>{
+  clearTimeout(save._t);
+  doSave();
+});
+</script>
+</body>
+</html>
